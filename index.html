@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>8-Bit Monkey 🐵</title>
+<style>
+  body {
+    margin: 0;
+    background: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100vh;
+  }
+  .stage {
+    position: relative;
+    width: 220px;
+    height: 200px;
+  }
+  svg {
+    width: 100%;
+    height: 100%;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+  }
+  svg g { transform-box: fill-box; }
+
+  /* Idle: gentle bob + blink + tail sway */
+  @keyframes bob { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-2px)} }
+  @keyframes blink { 0%,92%,100%{transform:scaleY(1)} 95%{transform:scaleY(.1)} }
+  @keyframes sway { 0%,100%{transform:rotate(0)} 50%{transform:rotate(14deg)} }
+
+  .monkey .body { animation: bob 2.5s ease-in-out infinite; }
+  .monkey .eyes { animation: blink 4s infinite; transform-origin: 50% 50%; }
+  .monkey .tail { animation: sway 3s ease-in-out infinite; transform-origin: 100% 100%; }
+
+  /* Click: hop + arm raise + banana */
+  @keyframes hop { 0%,100%{transform:translateY(0)} 35%{transform:translateY(-14px)} 70%{transform:translateY(0)} }
+  @keyframes armUp { 0%,100%{transform:rotate(0)} 30%,70%{transform:rotate(-45deg)} }
+  @keyframes bananaPop {
+    0%,25%{opacity:0;transform:translateY(6px) scale(.4)}
+    40%{opacity:1;transform:translateY(0) scale(1)}
+    65%{opacity:1;transform:translateY(0) scale(1)}
+    80%,100%{opacity:0;transform:translateY(-4px) scale(.8)}
+  }
+  .monkey.happy .body { animation: hop .9s ease-out 2; }
+  .monkey.happy .arm-l { animation: armUp .9s ease-out 2; transform-origin: 80% 0; }
+  .monkey.happy .banana { animation: bananaPop 1.8s ease-out 1; }
+
+  /* Double-click: dizzy */
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes wobble { 0%,100%{transform:rotate(0)} 25%{transform:rotate(-8deg)} 75%{transform:rotate(8deg)} }
+  .monkey.dizzy .body { animation: wobble 1.2s ease-in-out infinite; transform-origin: 50% 100%; }
+  .monkey.dizzy .eyes { animation: spin .8s linear infinite; transform-origin: 50% 50%; }
+</style>
+</head>
+<body>
+
+<div class="stage">
+  <svg class="monkey" id="monkey" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+    <!-- Tail (left side, drawn first so it sits behind the arm) -->
+    <g class="tail">
+      <rect x="1" y="14" width="1" height="1" fill="#5CA65C"/>
+      <rect x="0" y="13" width="1" height="1" fill="#5CA65C"/>
+      <rect x="0" y="12" width="1" height="1" fill="#5CA65C"/>
+      <rect x="1" y="11" width="1" height="1" fill="#5CA65C"/>
+    </g>
+
+    <!-- Banana (appears on hop) -->
+    <g class="banana" style="opacity:0">
+      <rect x="14" y="0" width="2" height="1" fill="#F5C542"/>
+      <rect x="16" y="1" width="1" height="2" fill="#F5C542"/>
+      <rect x="15" y="3" width="2" height="1" fill="#F5C542"/>
+      <rect x="14" y="3" width="1" height="1" fill="#B8860B"/>
+    </g>
+
+    <g class="body">
+      <!-- Arms -->
+      <g class="arm-l"><rect x="3" y="11" width="2" height="3" fill="#5CA65C"/></g>
+      <rect x="15" y="11" width="2" height="3" fill="#5CA65C"/>
+
+      <!-- Legs -->
+      <rect x="6"  y="17" width="2" height="3" fill="#5CA65C"/>
+      <rect x="12" y="17" width="2" height="3" fill="#5CA65C"/>
+
+      <!-- Body + belly -->
+      <rect x="5" y="10" width="10" height="7" fill="#5CA65C"/>
+      <rect x="7" y="12" width="6"  height="5" fill="#CDE6C0"/>
+
+      <!-- Ears (sticking out beside the head) -->
+      <rect x="2" y="4" width="2" height="4" fill="#5CA65C"/>
+      <rect x="16" y="4" width="2" height="4" fill="#5CA65C"/>
+      <rect x="2" y="5" width="1" height="2" fill="#CDE6C0"/>
+      <rect x="17" y="5" width="1" height="2" fill="#CDE6C0"/>
+
+      <!-- Head -->
+      <rect x="4" y="3" width="12" height="7" fill="#5CA65C"/>
+      <!-- Face -->
+      <rect x="6" y="6" width="8" height="4" fill="#CDE6C0"/>
+
+      <!-- Eyes -->
+      <g class="eyes">
+        <rect x="7"  y="6" width="2" height="2" fill="#1F1E1D"/>
+        <rect x="11" y="6" width="2" height="2" fill="#1F1E1D"/>
+      </g>
+
+      <!-- Mouth -->
+      <rect x="9" y="9" width="2" height="1" fill="#2E7D32"/>
+    </g>
+  </svg>
+</div>
+
+<script>
+  const monkey = document.getElementById('monkey');
+  const timers = {};
+
+  function clearState() {
+    monkey.classList.remove('happy', 'dizzy');
+    Object.values(timers).forEach(clearTimeout);
+  }
+
+  // Single click: hop + banana
+  let clickTimer = null;
+  monkey.addEventListener('click', () => {
+    clearTimeout(clickTimer);
+    clickTimer = setTimeout(() => {
+      clearState();
+      monkey.classList.add('happy');
+      timers.done = setTimeout(clearState, 1800);
+    }, 250);
+  });
+
+  // Double click: dizzy
+  monkey.addEventListener('dblclick', () => {
+    clearTimeout(clickTimer);
+    clearState();
+    monkey.classList.add('dizzy');
+    timers.dizzy = setTimeout(clearState, 4000);
+  });
+</script>
+
+</body>
+</html>
